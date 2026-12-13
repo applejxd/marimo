@@ -1,0 +1,62 @@
+name: CI Gate
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-gate-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  ci-gate:
+    name: ci-gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+          cache-dependency-glob: "uv.lock"
+
+      - name: Run ruff lint
+        run: |
+          uv sync --only-group dev --frozen --no-install-project
+          uv run --no-sync ruff check .
+
+      - name: Validate notebook display math
+        run: python3 scripts/check_math.py
+
+      - name: Validate generated site and manifest
+        run: python3 scripts/check_site.py
+
+      - name: Run unit tests (if present)
+        run: |
+          if [ -d tests ]; then
+            python3 -m unittest discover -s tests -v
+          else
+            echo "No tests/ directory; skipping unittest."
+          fi
+
+      - name: Verify CODEOWNERS syntax (zero errors)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -eu
+          errs=$(gh api "repos/${GITHUB_REPOSITORY}/codeowners/errors?ref=${HEAD_SHA}" --jq '.errors | length')
+          echo "CODEOWNERS errors: ${errs}"
+          if [ "${errs}" != "0" ]; then
+            gh api "repos/${GITHUB_REPOSITORY}/codeowners/errors?ref=${HEAD_SHA}"
+            exit 1
+          fi

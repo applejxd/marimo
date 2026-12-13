@@ -1,0 +1,33 @@
+# GitHub 用 CODEOWNERS（全リポ共通ゴールポスト 4 種・最優先パス .github/CODEOWNERS に配置。末尾に * は書かない）
+
+# 1. CI・統治境界
+/.github/ @applejxd
+/.gitea/ @applejxd
+/.github/CODEOWNERS @applejxd
+/CODEOWNERS @applejxd
+/docs/CODEOWNERS @applejxd
+/.gitea/CODEOWNERS @applejxd
+/AGENTS.md @applejxd
+/CLAUDE.md @applejxd
+
+# 2. 隔離・不可逆インフラ
+pib @applejxd
+pib-* @applejxd
+/pib/ @applejxd
+/infra/ @applejxd
+/migrations/ @applejxd
+
+# 3. 外部依存・供給網
+*.lock @applejxd
+*.lockb @applejxd
+package-lock.json @applejxd
+npm-shrinkwrap.json @applejxd
+pnpm-lock.yaml @applejxd
+go.sum @applejxd
+pyproject.toml @applejxd
+package.json @applejxd
+Cargo.toml @applejxd
+
+# 4. 仕様・不変条件契約
+/contracts/ @applejxd
+/tests/invariants/ @applejxd
